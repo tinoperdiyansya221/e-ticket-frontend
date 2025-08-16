@@ -9,7 +9,7 @@ export const setLogoutCallback = (callback) => {
 
 // Create axios instance with base configuration
 const api = axios.create({
-  baseURL: "http://localhost:5001/api",
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://148.230.99.235:5000/api",
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",
