@@ -545,7 +545,7 @@ const PaymentVerification = () => {
                   </label>
                   <div className="border rounded-lg p-4 bg-gray-50">
                     <img
-                      src={`http://148.230.99.235:5000${selectedPayment.payment_proof}`}
+                      src={`https://e-ticket.duckdns.org${selectedPayment.payment_proof}`}
                       alt="Bukti Transfer"
                       className="max-w-full h-auto max-h-80 mx-auto rounded"
                       onError={(e) => {
@@ -559,7 +559,7 @@ const PaymentVerification = () => {
                   </div>
                   <div className="mt-3">
                     <a
-                      href={`http://148.230.99.235:5000${selectedPayment.payment_proof}`}
+                      href={`https://e-ticket.duckdns.org${selectedPayment.payment_proof}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center text-blue-600 hover:text-blue-800 text-sm font-medium"

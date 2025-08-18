@@ -9,8 +9,8 @@ export const setLogoutCallback = (callback) => {
 
 // Create axios instance with base configuration
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://148.230.99.235:5000/api",
-  timeout: 10000,
+  baseURL: import.meta.env.VITE_API_BASE_URL || "https://e-ticket.duckdns.org/api",
+  timeout: 30000, // Increased from 10000ms to 30000ms for VPS compatibility
   headers: {
     "Content-Type": "application/json",
   },

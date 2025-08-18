@@ -22,7 +22,7 @@ const QRISPayment = ({
 
         // Upload to backend
         const response = await fetch(
-          `http://148.230.99.235:5000/api/tickets/${bookingData.ticketId}/upload-payment-proof`,
+          `https://e-ticket.duckdns.org/api/tickets/${bookingData.ticketId}/upload-payment-proof`,
           {
             method: "POST",
             headers: {
@@ -34,7 +34,7 @@ const QRISPayment = ({
 
         if (response.ok) {
           const result = await response.json();
-          const fileUrl = `http://148.230.99.235:5000${result.data.payment_proof}`;
+          const fileUrl = `https://e-ticket.duckdns.org${result.data.payment_proof}`;
           setProofImage(fileUrl);
 
           // Call onPaymentProof with the uploaded file URL

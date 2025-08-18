@@ -63,7 +63,7 @@ const PaymentMethodSelector = ({
 
         // Upload to backend
         const response = await fetch(
-          `http://148.230.99.235:5000/api/tickets/${bookingData.ticketId}/upload-payment-proof`,
+          `https://e-ticket.duckdns.org/api/tickets/${bookingData.ticketId}/upload-payment-proof`,
           {
             method: "POST",
             headers: {

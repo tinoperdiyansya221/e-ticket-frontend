@@ -129,19 +129,21 @@ const StaffTicketValidation = () => {
       !navigator.mediaDevices.getUserMedia
     ) {
       showError(
-        "Browser Anda tidak mendukung akses kamera. Silakan gunakan browser yang lebih baru."
+        "Browser Anda tidak mendukung akses kamera. Silakan gunakan browser yang lebih baru seperti Chrome, Firefox, atau Safari."
       );
       return;
     }
 
-    // Cek protokol HTTPS (kecuali localhost)
-    if (
-      location.protocol !== "https:" &&
-      !location.hostname.includes("localhost") &&
-      location.hostname !== "127.0.0.1"
-    ) {
+    // Cek protokol HTTPS (kecuali localhost dan IP lokal)
+    const isLocalhost = location.hostname === "localhost" || 
+                       location.hostname === "127.0.0.1" ||
+                       location.hostname.startsWith("192.168.") ||
+                       location.hostname.startsWith("10.") ||
+                       location.hostname.startsWith("172.");
+    
+    if (location.protocol !== "https:" && !isLocalhost) {
       showError(
-        "Akses kamera memerlukan koneksi HTTPS. Silakan gunakan HTTPS atau localhost."
+        `Akses kamera memerlukan koneksi HTTPS untuk keamanan. Saat ini menggunakan ${location.protocol}//${location.hostname}. \n\nSolusi:\n1. Gunakan HTTPS: https://${location.hostname}\n2. Atau akses melalui localhost untuk development\n\nIni adalah persyaratan keamanan browser modern.`
       );
       return;
     }

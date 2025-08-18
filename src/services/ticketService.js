@@ -4,7 +4,11 @@ class TicketService {
   // Book a ticket
   async bookTicket(bookingData) {
     try {
-      const response = await api.post("/tickets/book", bookingData);
+      // Use longer timeout for requests with payment proof (file uploads)
+      const hasPaymentProof = bookingData.payment_proof;
+      const config = hasPaymentProof ? { timeout: 60000 } : {};
+      
+      const response = await api.post("/tickets/book", bookingData, config);
       return response.data;
     } catch (error) {
       throw error;

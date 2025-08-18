@@ -18,6 +18,7 @@ const BankTransferDetail = ({
   const [copiedField, setCopiedField] = useState("");
   const [paymentProof, setPaymentProof] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     if (timeLeft > 0) {
@@ -104,13 +105,21 @@ const BankTransferDetail = ({
     }
   };
 
-  const handleComplete = () => {
-    if (paymentProof) {
-      onPaymentComplete({
-        payment_method: "bank_transfer",
-        payment_config_id: paymentConfig.id,
-        payment_proof: paymentProof,
-      });
+  const handleComplete = async () => {
+    if (paymentProof && !confirming) {
+      setConfirming(true);
+      try {
+        await onPaymentComplete({
+          payment_method: "bank_transfer",
+          payment_config_id: paymentConfig.id,
+          payment_proof: paymentProof,
+        });
+      } catch (error) {
+        console.error('Payment completion error:', error);
+        // Don't reset confirming state here to prevent multiple attempts
+        // Let the parent component handle the error
+      }
+      // Note: confirming state will be reset when component unmounts or parent handles success
     }
   };
 
@@ -311,9 +320,22 @@ const BankTransferDetail = ({
         <button
           onClick={handleComplete}
           disabled={!paymentProof}
-          className="w-full px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={`w-full px-4 py-2 text-white rounded-md transition-colors ${
+            !paymentProof
+              ? "bg-gray-400 cursor-not-allowed"
+              : confirming
+              ? "bg-blue-600 hover:bg-blue-700"
+              : "bg-green-600 hover:bg-green-700"
+          }`}
         >
-          Konfirmasi Transfer
+          {confirming ? (
+            <div className="flex items-center justify-center gap-2">
+              <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+              <span>Memproses...</span>
+            </div>
+          ) : (
+            "Konfirmasi Transfer"
+          )}
         </button>
       </div>
 
