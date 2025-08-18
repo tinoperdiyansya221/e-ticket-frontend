@@ -1,13 +1,13 @@
 import React, { useState, useEffect } from "react";
-import {
-  FiCopy,
-  FiCheck,
-  FiClock,
-  FiUpload,
-  FiImage,
-} from "react-icons/fi";
+import { FiCopy, FiCheck, FiClock, FiUpload, FiImage } from "react-icons/fi";
 
-const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProofUpload, onPaymentComplete }) => {
+const QRPaymentDetail = ({
+  paymentConfig,
+  totalAmount,
+  formData, // Ganti ticketData dengan formData
+  onPaymentProofUpload,
+  onPaymentComplete,
+}) => {
   const [timeLeft, setTimeLeft] = useState(900); // 15 minutes
   const [copied, setCopied] = useState(false);
   const [paymentProof, setPaymentProof] = useState(null);
@@ -47,62 +47,25 @@ const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProo
     const file = e.target.files[0];
     if (file) {
       setUploading(true);
-      
+
       try {
-        // Create FormData for file upload
-        const formData = new FormData();
-        formData.append('payment_proof', file);
-        
-        // Upload to backend
-        const response = await fetch(`http://localhost:5001/api/tickets/${ticketData.id}/upload-payment-proof`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          },
-          body: formData,
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          const fileUrl = `http://localhost:5001${result.data.payment_proof}`;
-          setPaymentProof(fileUrl);
-          onPaymentProofUpload(result.data.payment_proof);
-        } else {
-          // Get detailed error information
-          let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
-          try {
-            const errorData = await response.json();
-            errorMessage = errorData.message || errorData.error || errorMessage;
-          } catch (parseError) {
-            console.warn('Could not parse error response:', parseError);
-          }
-          throw new Error(`Upload failed - ${errorMessage}`);
-        }
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const fileData = {
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            data: event.target.result,
+          };
+
+          setPaymentProof(event.target.result);
+          onPaymentProofUpload(fileData);
+        };
+
+        reader.readAsDataURL(file);
       } catch (error) {
-        console.error('Upload error details:', {
-          message: error.message,
-          stack: error.stack,
-          ticketId: ticketData?.id,
-          fileName: file?.name,
-          fileSize: file?.size,
-          fileType: file?.type
-        });
-        
-        // Show user-friendly error message
-        let userMessage = 'Gagal mengupload bukti pembayaran';
-        if (error.message.includes('HTTP 413')) {
-          userMessage = 'File terlalu besar. Maksimal 5MB.';
-        } else if (error.message.includes('HTTP 400')) {
-          userMessage = 'Format file tidak didukung. Gunakan file gambar (JPG, PNG).';
-        } else if (error.message.includes('HTTP 401')) {
-          userMessage = 'Sesi login telah berakhir. Silakan login kembali.';
-        } else if (error.message.includes('HTTP 404')) {
-          userMessage = 'Tiket tidak ditemukan. Silakan refresh halaman.';
-        } else if (error.message.includes('Network')) {
-          userMessage = 'Koneksi bermasalah. Periksa internet Anda.';
-        }
-        
-        alert(`${userMessage}\n\nDetail error: ${error.message}`);
+        console.error("QR Payment upload error:", error);
+        alert(`Gagal memproses file: ${error.message}`);
       } finally {
         setUploading(false);
       }
@@ -114,7 +77,7 @@ const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProo
       onPaymentComplete({
         payment_method: "qr_code",
         payment_config_id: paymentConfig.id,
-        payment_proof: paymentProof,
+        proof_image: paymentProof,
       });
     }
   };
@@ -172,7 +135,9 @@ const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProo
 
       {/* Instructions */}
       <div className="bg-gray-50 rounded-lg p-4 mb-6">
-        <h4 className="font-medium text-gray-900 mb-3">Instruksi Pembayaran:</h4>
+        <h4 className="font-medium text-gray-900 mb-3">
+          Instruksi Pembayaran:
+        </h4>
         <ol className="list-decimal list-inside space-y-2 text-sm text-gray-600">
           <li>Buka aplikasi e-wallet Anda (GoPay, OVO, DANA, dll)</li>
           <li>Pilih menu "Scan QR" atau "Bayar"</li>
@@ -186,7 +151,7 @@ const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProo
           <li>Konfirmasi pembayaran di aplikasi Anda</li>
           <li>Upload bukti pembayaran di bawah ini</li>
         </ol>
-        
+
         {paymentConfig.instructions && (
           <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded">
             <p className="text-sm text-yellow-800">
@@ -206,7 +171,7 @@ const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProo
           <p className="text-sm text-gray-600 mb-4">
             Upload screenshot atau foto bukti transfer Anda
           </p>
-          
+
           <input
             type="file"
             accept="image/*"
@@ -214,7 +179,7 @@ const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProo
             className="hidden"
             id="payment-proof"
           />
-          
+
           <label
             htmlFor="payment-proof"
             className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 cursor-pointer"
@@ -222,7 +187,7 @@ const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProo
             <FiUpload className="w-4 h-4" />
             {uploading ? "Mengupload..." : "Pilih File"}
           </label>
-          
+
           {paymentProof && (
             <div className="mt-4">
               <div className="inline-block border border-gray-200 rounded-lg overflow-hidden">
@@ -254,8 +219,9 @@ const QRPaymentDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProo
       {/* Warning */}
       <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded">
         <p className="text-sm text-red-800">
-          <strong>Penting:</strong> Pembayaran akan diverifikasi oleh admin dalam 1x24 jam. 
-          Pastikan bukti pembayaran yang diupload jelas dan sesuai dengan jumlah yang tertera.
+          <strong>Penting:</strong> Pembayaran akan diverifikasi oleh admin
+          dalam 1x24 jam. Pastikan bukti pembayaran yang diupload jelas dan
+          sesuai dengan jumlah yang tertera.
         </p>
       </div>
     </div>

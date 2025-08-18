@@ -1,7 +1,12 @@
 import React, { useState } from "react";
 import { FiUpload, FiImage } from "react-icons/fi";
 
-const QRISPayment = ({ paymentConfig, totalAmount, bookingData, onPaymentProof }) => {
+const QRISPayment = ({
+  paymentConfig,
+  totalAmount,
+  bookingData,
+  onPaymentProof,
+}) => {
   const [proofImage, setProofImage] = useState(null);
   const [uploading, setUploading] = useState(false);
 
@@ -9,26 +14,29 @@ const QRISPayment = ({ paymentConfig, totalAmount, bookingData, onPaymentProof }
     const file = e.target.files[0];
     if (file) {
       setUploading(true);
-      
+
       try {
         // Create FormData for file upload
         const formData = new FormData();
-        formData.append('payment_proof', file);
-        
+        formData.append("payment_proof", file);
+
         // Upload to backend
-        const response = await fetch(`http://localhost:5001/api/tickets/${bookingData.ticketId}/upload-payment-proof`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          },
-          body: formData,
-        });
-        
+        const response = await fetch(
+          `http://148.230.99.235:5000/api/tickets/${bookingData.ticketId}/upload-payment-proof`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${localStorage.getItem("token")}`,
+            },
+            body: formData,
+          }
+        );
+
         if (response.ok) {
           const result = await response.json();
-          const fileUrl = `http://localhost:5001${result.data.payment_proof}`;
+          const fileUrl = `http://148.230.99.235:5000${result.data.payment_proof}`;
           setProofImage(fileUrl);
-          
+
           // Call onPaymentProof with the uploaded file URL
           await onPaymentProof({
             payment_method: "qris",
@@ -43,34 +51,35 @@ const QRISPayment = ({ paymentConfig, totalAmount, bookingData, onPaymentProof }
             const errorData = await response.json();
             errorMessage = errorData.message || errorData.error || errorMessage;
           } catch (parseError) {
-            console.warn('Could not parse error response:', parseError);
+            console.warn("Could not parse error response:", parseError);
           }
           throw new Error(`Upload failed - ${errorMessage}`);
         }
       } catch (error) {
-        console.error('Upload error details:', {
+        console.error("Upload error details:", {
           message: error.message,
           stack: error.stack,
           ticketId: bookingData?.ticketId,
           fileName: file?.name,
           fileSize: file?.size,
-          fileType: file?.type
+          fileType: file?.type,
         });
-        
+
         // Show user-friendly error message
-        let userMessage = 'Gagal mengupload bukti pembayaran';
-        if (error.message.includes('HTTP 413')) {
-          userMessage = 'File terlalu besar. Maksimal 5MB.';
-        } else if (error.message.includes('HTTP 400')) {
-          userMessage = 'Format file tidak didukung. Gunakan file gambar (JPG, PNG).';
-        } else if (error.message.includes('HTTP 401')) {
-          userMessage = 'Sesi login telah berakhir. Silakan login kembali.';
-        } else if (error.message.includes('HTTP 404')) {
-          userMessage = 'Tiket tidak ditemukan. Silakan refresh halaman.';
-        } else if (error.message.includes('Network')) {
-          userMessage = 'Koneksi bermasalah. Periksa internet Anda.';
+        let userMessage = "Gagal mengupload bukti pembayaran";
+        if (error.message.includes("HTTP 413")) {
+          userMessage = "File terlalu besar. Maksimal 5MB.";
+        } else if (error.message.includes("HTTP 400")) {
+          userMessage =
+            "Format file tidak didukung. Gunakan file gambar (JPG, PNG).";
+        } else if (error.message.includes("HTTP 401")) {
+          userMessage = "Sesi login telah berakhir. Silakan login kembali.";
+        } else if (error.message.includes("HTTP 404")) {
+          userMessage = "Tiket tidak ditemukan. Silakan refresh halaman.";
+        } else if (error.message.includes("Network")) {
+          userMessage = "Koneksi bermasalah. Periksa internet Anda.";
         }
-        
+
         alert(`${userMessage}\n\nDetail error: ${error.message}`);
       } finally {
         setUploading(false);

@@ -7,7 +7,13 @@ import {
   FiCreditCard,
 } from "react-icons/fi";
 
-const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentProofUpload, onPaymentComplete }) => {
+const BankTransferDetail = ({
+  paymentConfig,
+  totalAmount,
+  formData, // Ganti ticketData dengan formData
+  onPaymentProofUpload,
+  onPaymentComplete,
+}) => {
   const [timeLeft, setTimeLeft] = useState(900); // 15 minutes
   const [copiedField, setCopiedField] = useState("");
   const [paymentProof, setPaymentProof] = useState(null);
@@ -47,62 +53,51 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
     const file = e.target.files[0];
     if (file) {
       setUploading(true);
-      
+
+      console.log("=== BANK TRANSFER UPLOAD START ===");
+      console.log("File info:", {
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        lastModified: new Date(file.lastModified).toISOString(),
+      });
+
       try {
-        // Create FormData for file upload
-        const formData = new FormData();
-        formData.append('payment_proof', file);
-        
-        // Upload to backend
-        const response = await fetch(`http://localhost:5001/api/tickets/${ticketData.id}/upload-payment-proof`, {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${localStorage.getItem('token')}`,
-          },
-          body: formData,
-        });
-        
-        if (response.ok) {
-          const result = await response.json();
-          const fileUrl = `http://localhost:5001${result.data.payment_proof}`;
-          setPaymentProof(fileUrl);
-          onPaymentProofUpload(result.data.payment_proof);
-        } else {
-          // Get detailed error information
-          let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
-          try {
-            const errorData = await response.json();
-            errorMessage = errorData.message || errorData.error || errorMessage;
-          } catch (parseError) {
-            console.warn('Could not parse error response:', parseError);
-          }
-          throw new Error(`Upload failed - ${errorMessage}`);
-        }
+        // Simpan file secara temporary atau encode sebagai base64
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const fileData = {
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            data: event.target.result, // base64 data
+          };
+
+          setPaymentProof(event.target.result);
+          onPaymentProofUpload(fileData);
+
+          console.log("File prepared for ticket creation");
+          console.log("=== BANK TRANSFER UPLOAD SUCCESS ===");
+        };
+
+        reader.onerror = (error) => {
+          console.error("File reading error:", error);
+          throw new Error("Gagal membaca file");
+        };
+
+        reader.readAsDataURL(file);
       } catch (error) {
-        console.error('Upload error details:', {
+        console.error("=== BANK TRANSFER UPLOAD ERROR ===");
+        console.error("Upload error details:", {
           message: error.message,
           stack: error.stack,
-          ticketId: ticketData?.id,
           fileName: file?.name,
           fileSize: file?.size,
-          fileType: file?.type
+          fileType: file?.type,
+          timestamp: new Date().toISOString(),
         });
-        
-        // Show user-friendly error message
-        let userMessage = 'Gagal mengupload bukti pembayaran';
-        if (error.message.includes('HTTP 413')) {
-          userMessage = 'File terlalu besar. Maksimal 5MB.';
-        } else if (error.message.includes('HTTP 400')) {
-          userMessage = 'Format file tidak didukung. Gunakan file gambar (JPG, PNG).';
-        } else if (error.message.includes('HTTP 401')) {
-          userMessage = 'Sesi login telah berakhir. Silakan login kembali.';
-        } else if (error.message.includes('HTTP 404')) {
-          userMessage = 'Tiket tidak ditemukan. Silakan refresh halaman.';
-        } else if (error.message.includes('Network')) {
-          userMessage = 'Koneksi bermasalah. Periksa internet Anda.';
-        }
-        
-        alert(`${userMessage}\n\nDetail error: ${error.message}`);
+
+        alert(`Gagal memproses file: ${error.message}`);
       } finally {
         setUploading(false);
       }
@@ -124,9 +119,7 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div></div>
-        <h3 className="text-lg font-medium text-gray-900">
-          Transfer Bank
-        </h3>
+        <h3 className="text-lg font-medium text-gray-900">Transfer Bank</h3>
         <div className="flex items-center gap-2 text-red-600">
           <FiClock className="w-4 h-4" />
           <span className="text-sm font-medium">{formatTime(timeLeft)}</span>
@@ -153,7 +146,7 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
           <FiCreditCard className="w-5 h-5 text-green-600" />
           <h4 className="font-medium text-gray-900">Detail Rekening</h4>
         </div>
-        
+
         <div className="space-y-4">
           {/* Account Number */}
           <div>
@@ -165,7 +158,12 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
                 {paymentConfig.account_number}
               </div>
               <button
-                onClick={() => copyToClipboard(paymentConfig.account_number, "account_number")}
+                onClick={() =>
+                  copyToClipboard(
+                    paymentConfig.account_number,
+                    "account_number"
+                  )
+                }
                 className="p-2 text-gray-500 hover:text-gray-700"
               >
                 {copiedField === "account_number" ? (
@@ -187,7 +185,9 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
                 {paymentConfig.account_name}
               </div>
               <button
-                onClick={() => copyToClipboard(paymentConfig.account_name, "account_name")}
+                onClick={() =>
+                  copyToClipboard(paymentConfig.account_name, "account_name")
+                }
                 className="p-2 text-gray-500 hover:text-gray-700"
               >
                 {copiedField === "account_name" ? (
@@ -209,7 +209,9 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
                 {formatCurrency(totalAmount)}
               </div>
               <button
-                onClick={() => copyToClipboard(totalAmount.toString(), "amount")}
+                onClick={() =>
+                  copyToClipboard(totalAmount.toString(), "amount")
+                }
                 className="p-2 text-gray-500 hover:text-gray-700"
               >
                 {copiedField === "amount" ? (
@@ -250,7 +252,7 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
           <li>Konfirmasi dan lakukan transfer</li>
           <li>Simpan bukti transfer dan upload di bawah ini</li>
         </ol>
-        
+
         {paymentConfig.instructions && (
           <div className="mt-4 p-3 bg-yellow-50 border border-yellow-200 rounded">
             <p className="text-sm text-yellow-800">
@@ -270,7 +272,7 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
           <p className="text-sm text-gray-600 mb-4">
             Upload screenshot atau foto bukti transfer dari mobile banking/ATM
           </p>
-          
+
           <input
             type="file"
             accept="image/*"
@@ -278,7 +280,7 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
             className="hidden"
             id="payment-proof"
           />
-          
+
           <label
             htmlFor="payment-proof"
             className="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 cursor-pointer"
@@ -286,7 +288,7 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
             <FiUpload className="w-4 h-4" />
             {uploading ? "Mengupload..." : "Pilih File"}
           </label>
-          
+
           {paymentProof && (
             <div className="mt-4">
               <div className="inline-block border border-gray-200 rounded-lg overflow-hidden">
@@ -318,8 +320,9 @@ const BankTransferDetail = ({ paymentConfig, totalAmount, ticketData, onPaymentP
       {/* Warning */}
       <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded">
         <p className="text-sm text-red-800">
-          <strong>Penting:</strong> Transfer akan diverifikasi oleh admin dalam 1x24 jam. 
-          Pastikan transfer dilakukan sesuai dengan nominal dan rekening yang tertera di atas.
+          <strong>Penting:</strong> Transfer akan diverifikasi oleh admin dalam
+          1x24 jam. Pastikan transfer dilakukan sesuai dengan nominal dan
+          rekening yang tertera di atas.
         </p>
       </div>
     </div>

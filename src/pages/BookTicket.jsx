@@ -93,6 +93,13 @@ const BookTicket = () => {
     }));
   };
 
+  const handlePaymentProofUpload = (proofData) => {
+    setFormData((prev) => ({
+      ...prev,
+      payment_proof: proofData,
+    }));
+  };
+
   const handleQRPaymentComplete = (paymentData) => {
     setFormData((prev) => ({
       ...prev,
@@ -119,49 +126,44 @@ const BookTicket = () => {
         handleSubmit({ preventDefault: () => {} });
       }, 100);
     } else {
-      // Create ticket first before showing payment details
-      setBooking(true);
-      setError("");
-      
-      try {
-        const bookingData = {
-          schedule_id: parseInt(scheduleId),
-          ...formData,
-          payment_method: method.payment_type,
-          payment_config_id: method.id,
-        };
-        
-        const response = await ticketService.bookTicket(bookingData);
-        
-        if (response.success) {
-          setCreatedTicket(response.data);
-          setCurrentStep("payment_detail");
-        } else {
-          setError(response.message || "Pemesanan gagal");
-        }
-      } catch (err) {
-        setError(err.response?.data?.message || "Pemesanan gagal");
-        console.error("Booking error:", err);
-      } finally {
-        setBooking(false);
-      }
+      // Untuk bank transfer dan QR payment, langsung ke payment detail tanpa membuat tiket dulu
+      setCurrentStep("payment_detail");
     }
   };
-
-  const handlePaymentProofUpload = (proof) => {
-    setFormData((prev) => ({
-      ...prev,
-      payment_proof: proof,
-    }));
+  
+  // Fungsi baru untuk membuat tiket setelah upload berhasil
+  const createTicketAfterPayment = async (paymentProof) => {
+    setBooking(true);
+    setError("");
+    
+    try {
+      const bookingData = {
+        schedule_id: parseInt(scheduleId),
+        ...formData,
+        payment_proof: paymentProof,
+      };
+      
+      const response = await ticketService.bookTicket(bookingData);
+      
+      if (response.success) {
+        setCreatedTicket(response.data);
+        navigate(`/tickets/${response.data.id}`, {
+          state: { message: "Tiket berhasil dipesan! Menunggu verifikasi pembayaran." },
+        });
+      } else {
+        setError(response.message || "Pemesanan gagal");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Pemesanan gagal");
+      console.error("Booking error:", err);
+    } finally {
+      setBooking(false);
+    }
   };
 
   const handlePaymentComplete = async (paymentData) => {
-    // Ticket is already created, just redirect to ticket details
-    if (createdTicket) {
-      navigate(`/tickets/${createdTicket.id}`, {
-        state: { message: "Tiket berhasil dipesan! Menunggu verifikasi pembayaran." },
-      });
-    }
+    // Buat tiket setelah upload bukti pembayaran berhasil
+    await createTicketAfterPayment(paymentData.payment_proof || paymentData.proof_image);
   };
 
   const goToPaymentMethods = () => {
@@ -478,6 +480,7 @@ const BookTicket = () => {
               <PaymentMethodList
                 totalAmount={getTotalPrice()}
                 onMethodSelect={handlePaymentMethodSelect}
+                onBack={backToForm}
               />
             </div>
           )}
@@ -498,21 +501,21 @@ const BookTicket = () => {
                 </button>
               </div>
               
-              {selectedPaymentMethod.payment_type === "qr_code" && createdTicket && (
+              {selectedPaymentMethod.payment_type === "qr_code" && (
                 <QRPaymentDetail
                   paymentConfig={selectedPaymentMethod}
                   totalAmount={getTotalPrice()}
-                  ticketData={createdTicket}
+                  formData={formData}
                   onPaymentProofUpload={handlePaymentProofUpload}
                   onPaymentComplete={handlePaymentComplete}
                 />
               )}
               
-              {selectedPaymentMethod.payment_type === "bank_transfer" && createdTicket && (
+              {selectedPaymentMethod.payment_type === "bank_transfer" && (
                 <BankTransferDetail
                   paymentConfig={selectedPaymentMethod}
                   totalAmount={getTotalPrice()}
-                  ticketData={createdTicket}
+                  formData={formData}
                   onPaymentProofUpload={handlePaymentProofUpload}
                   onPaymentComplete={handlePaymentComplete}
                 />

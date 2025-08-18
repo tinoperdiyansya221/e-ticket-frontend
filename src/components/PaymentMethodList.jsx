@@ -27,8 +27,10 @@ const PaymentMethodList = ({
   const loadPaymentMethods = async () => {
     try {
       setLoading(true);
+      console.log("Loading payment methods..."); // Debug log
       const response = await paymentConfigService.getActiveConfigs();
-      
+      console.log("Payment methods response:", response); // Debug log
+
       if (response.success) {
         setPaymentMethods(response.data);
       } else {
@@ -165,7 +167,9 @@ const PaymentMethodList = ({
       <div className="space-y-3">
         {paymentMethods.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-500">Belum ada metode pembayaran yang tersedia</p>
+            <p className="text-gray-500">
+              Belum ada metode pembayaran yang tersedia
+            </p>
           </div>
         ) : (
           paymentMethods.map((method) => {
@@ -209,7 +213,12 @@ const PaymentMethodList = ({
       <div className="mt-4">
         <div
           className="relative rounded-lg border-2 cursor-pointer transition-all hover:border-gray-300 bg-orange-50 border-orange-200 text-orange-700"
-          onClick={() => onMethodSelect({ payment_type: "cash_on_location", provider_name: "Bayar Di Tempat" })}
+          onClick={() =>
+            onMethodSelect({
+              payment_type: "cash_on_location",
+              provider_name: "Bayar Di Tempat",
+            })
+          }
         >
           <div className="p-4">
             <div className="flex items-center">
@@ -218,9 +227,7 @@ const PaymentMethodList = ({
               </div>
               <div className="ml-4 flex-1">
                 <h4 className="text-sm font-medium">Bayar Di Tempat</h4>
-                <p className="text-sm opacity-75">
-                  Bayar saat keberangkatan
-                </p>
+                <p className="text-sm opacity-75">Bayar saat keberangkatan</p>
               </div>
               <div className="flex-shrink-0">
                 <div className="w-4 h-4 border-2 border-current rounded-full"></div>

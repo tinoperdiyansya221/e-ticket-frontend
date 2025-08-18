@@ -18,6 +18,11 @@ import {
   FiRefreshCw,
 } from "react-icons/fi";
 
+// Add API base URL constant
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL || "http://148.230.99.235:5000/api";
+const BASE_URL = API_BASE_URL.replace("/api", "");
+
 const AdminTicketDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -434,7 +439,7 @@ const AdminTicketDetail = () => {
             </div>
             <div className="p-4">
               <img
-                src={`http://localhost:5001${ticket.payment_proof}`}
+                src={`http://148.230.99.235:5000${ticket.payment_proof}`}
                 alt="Payment Proof"
                 className="max-w-full h-auto mx-auto"
               />
@@ -447,7 +452,7 @@ const AdminTicketDetail = () => {
                 Close
               </button>
               <a
-                href={`http://localhost:5001${ticket.payment_proof}`}
+                href={`http://148.230.99.235:5000/api/tickets/${ticket.id}/upload-payment-proof ${ticket.payment_proof}`}
                 download={`payment-proof-${ticket.ticket_code}.jpg`}
                 className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
               >
